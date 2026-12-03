@@ -34,7 +34,7 @@ jobs:
             echo "present=false" >> "$GITHUB_OUTPUT"
             echo "::warning::CHESSMIND_1.9.0_SOURCE.zip is not in the repository. Tests are pending, not passed."
             echo "## Tests pending: source package missing" >> "$GITHUB_STEP_SUMMARY"
-            echo "Add `CHESSMIND_1.9.0_SOURCE.zip` to the repository root to activate the full test matrix." >> "$GITHUB_STEP_SUMMARY"
+            echo "Add CHESSMIND_1.9.0_SOURCE.zip to the repository root to activate the full test matrix." >> "$GITHUB_STEP_SUMMARY"
           fi
 
   tests:
