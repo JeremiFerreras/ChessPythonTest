@@ -6,7 +6,7 @@ Este repositorio prepara la validación reproducible de CHESSMIND 1.9.0: matriz 
 
 La rama `test-harness/chessmind-1.9.0` contiene la configuración de CI y la documentación. **El ZIP de código fuente todavía no está dentro del repositorio**: el conector GitHub disponible en esta sesión puede escribir archivos de texto, pero no transferir directamente el ZIP binario desde el entorno local. No se debe interpretar una ejecución sin paquete como una prueba superada.
 
-Para activar la CI, añade al directorio raíz el archivo `CHESSMIND_1.9.0_SOURCE.zip` (el paquete fuente sin pesos de modelo) y haz push. El workflow detectará el archivo y ejecutará las pruebas en Windows y Ubuntu. Si el archivo falta, la CI lo indicará como pendiente y no marcará la suite como aprobada.
+Para activar la CI, añade al directorio raíz el archivo `CHESSMIND_1.9.0_SOURCE_GITHUB.zip` (el paquete fuente sin pesos de modelo) y haz push. El workflow detectará el archivo y ejecutará las pruebas en Windows y Ubuntu. Si el archivo falta, la CI lo indicará como pendiente y no marcará la suite como aprobada.
 
 ## Instalación
 
