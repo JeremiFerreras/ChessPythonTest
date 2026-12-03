@@ -17,8 +17,30 @@ permissions:
   contents: read
 
 jobs:
+  check-package:
+    name: Check source package
+    runs-on: ubuntu-latest
+    outputs:
+      present: ${{ steps.check.outputs.present }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        shell: bash
+        run: |
+          if [ -f "CHESSMIND_1.9.0_SOURCE.zip" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+            echo "Source package found."
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::CHESSMIND_1.9.0_SOURCE.zip is not in the repository. Tests are pending, not passed."
+            echo "## Tests pending: source package missing" >> "$GITHUB_STEP_SUMMARY"
+            echo "Add `CHESSMIND_1.9.0_SOURCE.zip` to the repository root to activate the full test matrix." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   tests:
     name: Full tests (${{ matrix.os }})
+    needs: check-package
+    if: needs.check-package.outputs.present == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -29,7 +51,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: pip
       - name: Extract source package
         run: python -c "from zipfile import ZipFile; ZipFile('CHESSMIND_1.9.0_SOURCE.zip').extractall('project')"
       - name: Install Linux test dependencies
@@ -63,16 +84,24 @@ jobs:
           path: test-results-${{ matrix.os }}.xml
           if-no-files-found: ignore
 
+  package-pending:
+    name: Full tests pending package upload
+    needs: check-package
+    if: needs.check-package.outputs.present != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "CI scaffold is ready; add CHESSMIND_1.9.0_SOURCE.zip to enable tests."
+
   real-stockfish-benchmark:
     name: Real Stockfish benchmark (manual)
-    if: github.event_name == 'workflow_dispatch' && inputs.run_engine_benchmark
+    needs: check-package
+    if: github.event_name == 'workflow_dispatch' && inputs.run_engine_benchmark && needs.check-package.outputs.present == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: pip
       - name: Extract source package
         run: python -c "from zipfile import ZipFile; ZipFile('CHESSMIND_1.9.0_SOURCE.zip').extractall('project')"
       - name: Install test dependencies
