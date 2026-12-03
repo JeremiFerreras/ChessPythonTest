@@ -1,21 +1,23 @@
-# ChessPythonTest — CHESSMIND validation harness
+# ChessPythonTest — CHESSMIND 1.9.0 test harness
 
-Este repositorio contiene el paquete fuente reproducible de **CHESSMIND 1.9.0**, más una canalización de pruebas para detectar regresiones antes de instalar cambios en el proyecto.
+Este repositorio prepara la validación reproducible de CHESSMIND 1.9.0: matriz Windows/Ubuntu, pytest completo, autodiagnóstico con UCI simulado y benchmark manual con Stockfish real.
 
-## Descargar e instalar
+## Estado de publicación
 
-Descarga `CHESSMIND_1.9.0_SOURCE.zip` desde este repositorio y extrae su contenido en una carpeta nueva. En Windows ejecuta `setup_all.bat` para instalar dependencias, obtener Stockfish y descargar los modelos comprobando sus SHA-256. Después inicia con `start.bat`.
+La rama `test-harness/chessmind-1.9.0` contiene la configuración de CI y la documentación. **El ZIP de código fuente todavía no está dentro del repositorio**: el conector GitHub disponible en esta sesión puede escribir archivos de texto, pero no transferir directamente el ZIP binario desde el entorno local. No se debe interpretar una ejecución sin paquete como una prueba superada.
 
-El ZIP de GitHub contiene el código, pruebas, documentación, herramientas y scripts, pero no incluye los pesos `.pt` ni ejecutables de motores. Se descargan durante la instalación desde los orígenes fijados por el proyecto y se verifican con hash. El ZIP de distribución completo que incluye Maia se conserva aparte.
+Para activar la CI, añade al directorio raíz el archivo `CHESSMIND_1.9.0_SOURCE.zip` (el paquete fuente sin pesos de modelo) y haz push. El workflow detectará el archivo y ejecutará las pruebas en Windows y Ubuntu. Si el archivo falta, la CI lo indicará como pendiente y no marcará la suite como aprobada.
 
-## Qué comprueba la CI
+## Instalación
 
-Cada push y pull request ejecuta la suite en Ubuntu y Windows con Python 3.11: compilación, pytest completo, arranque de CLI y autoprueba con motor UCI simulado. Los informes JUnit quedan como artefactos.
+Usa el paquete completo `CHESSMIND_1.9.0_TEST_READY.zip` entregado junto a esta actualización para instalar y probar el proyecto localmente. En Windows extrae el ZIP, ejecuta `setup_all.bat` y después `start.bat`. El instalador comprueba los hashes de modelos y del motor descargados. El paquete fuente de CI no contiene los pesos `.pt` ni ejecutables de motores.
 
-La opción manual `run_engine_benchmark` descarga y verifica Stockfish 19 en Windows y compara el perfil fijo documentado en 1.8 (3 líneas / 320 ms) con el perfil adaptativo 1.9 (1/2/3 líneas; 200/260/320 ms). El artefacto registra tiempo, nodos, profundidad, NPS, CPU, memoria y respuestas legales.
+## Pruebas y comparativas
 
-Las distribuciones del benchmark son escenarios sintéticos para comparar el coste de búsqueda; no se presentan como predicciones reales de Maia ni como una medida de fuerza ajedrecística. La calidad de Maia se evalúa por separado con precisión top-1/top-3 acumulada durante partidas reales.
+Cuando esté agregado el ZIP de código fuente, cada push y pull request ejecutará Python 3.11 en Ubuntu y Windows: compilación, suite pytest completa, arranque de CLI y autoprueba UCI simulada. Los informes JUnit quedarán como artefactos.
 
-## Comparar versiones
+El benchmark de motor real es manual (`run_engine_benchmark`) y requiere Stockfish 19. Compara el perfil fijo documentado en 1.8 (3 líneas / 320 ms) con el perfil adaptativo 1.9 (1/2/3 líneas; 200/260/320 ms). Registra tiempo, nodos, profundidad, NPS, CPU, memoria y respuestas legales. Los escenarios de búsqueda son sintéticos; no equivalen a las predicciones reales de Maia ni a una medición de fuerza ajedrecística.
 
-El paquete contiene `tools/compare_versions.py` y el informe de hashes 1.8.0 → 1.9.0 en `reports/VERSION_COMPARISON_1.8_TO_1.9.json`. La documentación de las pruebas está en `docs/TESTING_AND_BENCHMARKS.md`.
+La calidad predictiva de Maia se mide por separado con top-1/top-3 en partidas reales. No se debe comparar el porcentaje de aciertos de Maia con el ahorro de tiempo del benchmark como si fueran la misma métrica.
+
+Consulta `TESTING_STATUS_1.9.0.md` para los resultados y limitaciones actuales.
