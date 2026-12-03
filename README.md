@@ -1,23 +1,29 @@
-# ChessPythonTest — CHESSMIND 1.9.0 test harness
+# ChessPythonTest — CHESSMIND laboratory
 
-Este repositorio prepara la validación reproducible de CHESSMIND 1.9.0: matriz Windows/Ubuntu, pytest completo, autodiagnóstico con UCI simulado y benchmark manual con Stockfish real.
+Laboratorio de regresión, reproducción de partidas y estrés para CHESSMIND. Cada push a esta rama o PR contra `main` ejecuta las pruebas de regresión y, si el código pasa a la etapa de ejecución, abre un laboratorio con Stockfish real.
 
-## Estado de publicación
+## Paquetes necesarios en la raíz de la rama
 
-La rama `test-harness/chessmind-1.9.0` contiene la configuración de CI y la documentación. **El ZIP de código fuente todavía no está dentro del repositorio**: el conector GitHub disponible en esta sesión puede escribir archivos de texto, pero no transferir directamente el ZIP binario desde el entorno local. No se debe interpretar una ejecución sin paquete como una prueba superada.
+- `CHESSMIND_1.9.0_SOURCE_GITHUB.zip`: base subida por el propietario.
+- `CHESSMIND_1.9.1_LAB_PATCH.zip`: overlay que añade la versión 1.9.1, instrumentación y herramientas de laboratorio.
 
-Para activar la CI, añade al directorio raíz el archivo `CHESSMIND_1.9.0_SOURCE_GITHUB.zip` (el paquete fuente sin pesos de modelo) y haz push. El workflow detectará el archivo y ejecutará las pruebas en Windows y Ubuntu. Si el archivo falta, la CI lo indicará como pendiente y no marcará la suite como aprobada.
+El workflow aplica primero la base y luego el patch, para reproducir la instalación exacta de 1.9.1.
 
-## Instalación
+## Qué hace cada Action
 
-Usa el paquete completo `CHESSMIND_1.9.0_TEST_READY.zip` entregado junto a esta actualización para instalar y probar el proyecto localmente. En Windows extrae el ZIP, ejecuta `setup_all.bat` y después `start.bat`. El instalador comprueba los hashes de modelos y del motor descargados. El paquete fuente de CI no contiene los pesos `.pt` ni ejecutables de motores.
+1. Ejecuta compileall, pytest completo, CLI y autoprueba UCI en Ubuntu y Windows.
+2. En Windows descarga Stockfish 19 desde su lanzamiento oficial y verifica SHA-256 y el handshake UCI.
+3. Simula partidas emparejadas sin Pre-Moves y con Pre-Moves adaptativos.
+4. Mide latencias p50/p95/máxima, aciertos y fallos de Pre-Moves, nodos/NPS, CPU, RSS, número de procesos/hilos y handles/FDs.
+5. Fuerza contención entre llamadas, una ráfaga de motores en paralelo, cancelaciones repetidas y fallos UCI intencionados.
+6. Comprueba que no queden procesos hijos ni lectores UCI vivos y publica los informes JSON como artefactos.
 
-## Pruebas y comparativas
+El laboratorio es headless: ejercita Stockfish, UCI, la orquestación y los módulos de juego; no captura una sesión de escritorio ni calibra visión en una pantalla real. El paquete fuente no contiene los pesos Maia: el laboratorio utiliza la ruta de fallback MultiPV y no presenta eso como precisión real de Maia.
 
-Cuando esté agregado el ZIP de código fuente, cada push y pull request ejecutará Python 3.11 en Ubuntu y Windows: compilación, suite pytest completa, arranque de CLI y autoprueba UCI simulada. Los informes JUnit quedarán como artefactos.
+## Resultados
 
-El benchmark de motor real es manual (`run_engine_benchmark`) y requiere Stockfish 19. Compara el perfil fijo documentado en 1.8 (3 líneas / 320 ms) con el perfil adaptativo 1.9 (1/2/3 líneas; 200/260/320 ms). Registra tiempo, nodos, profundidad, NPS, CPU, memoria y respuestas legales. Los escenarios de búsqueda son sintéticos; no equivalen a las predicciones reales de Maia ni a una medición de fuerza ajedrecística.
+Abre la pestaña **Actions**, selecciona la ejecución más reciente y descarga `chessmind-1.9.1-lab-<run-id>`. El JSON incluye las mediciones y los casos fallidos. Las pruebas de laboratorio deben interpretarse con la configuración y hardware de la ejecución; no se publican porcentajes de aceleración hasta que los datos emparejados los soporten.
 
-La calidad predictiva de Maia se mide por separado con top-1/top-3 en partidas reales. No se debe comparar el porcentaje de aciertos de Maia con el ahorro de tiempo del benchmark como si fueran la misma métrica.
+## Descargas
 
-Consulta `TESTING_STATUS_1.9.0.md` para los resultados y limitaciones actuales.
+El overlay 1.9.1 se publica junto al artefacto de instalación completa. No mezcles el ZIP TEST READY con el source overlay: el primero es para instalar localmente, el segundo es el que Actions aplica sobre el source base.
