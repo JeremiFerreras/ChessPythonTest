@@ -1,0 +1,91 @@
+name: ChessPythonTest — CHESSMIND
+
+on:
+  push:
+    branches: ["main", "test-harness/**"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      run_engine_benchmark:
+        description: "Install Stockfish 19 and compare fixed vs adaptive pre-moves"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Full tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Extract source package
+        run: python -c "from zipfile import ZipFile; ZipFile('CHESSMIND_1.9.0_SOURCE.zip').extractall('project')"
+      - name: Install Linux test dependencies
+        if: runner.os == 'Linux'
+        working-directory: project
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcairo2
+          python -m pip install -r requirements-test-vision.txt
+      - name: Install Windows test dependencies
+        if: runner.os == 'Windows'
+        working-directory: project
+        run: python -m pip install -r requirements-test.txt
+      - name: Compile Python sources
+        working-directory: project
+        run: python -m compileall -q chessmind tests tools
+      - name: Run complete pytest suite
+        working-directory: project
+        run: python -m pytest tests -q --junitxml=../test-results-${{ matrix.os }}.xml
+      - name: Check CLI startup
+        working-directory: project
+        run: python main.py --help
+      - name: Run simulated UCI self-test
+        working-directory: project
+        run: python main.py --self-test
+      - name: Upload JUnit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-${{ matrix.os }}
+          path: test-results-${{ matrix.os }}.xml
+          if-no-files-found: ignore
+
+  real-stockfish-benchmark:
+    name: Real Stockfish benchmark (manual)
+    if: github.event_name == 'workflow_dispatch' && inputs.run_engine_benchmark
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Extract source package
+        run: python -c "from zipfile import ZipFile; ZipFile('CHESSMIND_1.9.0_SOURCE.zip').extractall('project')"
+      - name: Install test dependencies
+        working-directory: project
+        run: python -m pip install -r requirements-test.txt
+      - name: Download and verify Stockfish 19
+        working-directory: project
+        run: python install_stockfish.py
+      - name: Benchmark fixed vs adaptive pre-moves
+        working-directory: project
+        run: python tools/benchmark_premoves.py --engine engines/stockfish.exe --repetitions 3 --output reports/PREMOVE_BENCHMARK.json
+      - name: Upload benchmark JSON
+        uses: actions/upload-artifact@v4
+        with:
+          name: premove-stockfish-benchmark
+          path: project/reports/PREMOVE_BENCHMARK.json
